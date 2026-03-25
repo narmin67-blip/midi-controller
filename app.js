@@ -72,11 +72,15 @@ class MIDIController {
         
         // Кнопка загрузки аудиофайла
         document.getElementById('loadAudioBtn').addEventListener('click', () => {
-            document.getElementById('audioFileInput').click();
+            console.log('Кнопка загрузки нажата');
+            const fileInput = document.getElementById('audioFileInput');
+            console.log('File input:', fileInput);
+            fileInput.click();
         });
         
         // Выбор аудиофайла
         document.getElementById('audioFileInput').addEventListener('change', (e) => {
+            console.log('Файл выбран:', e.target.files);
             this.loadAudioFile(e.target.files[0]);
         });
         
@@ -429,16 +433,24 @@ class MIDIController {
     }
     
     async loadAudioFile(file) {
+        console.log('loadAudioFile вызван с файлом:', file);
+        
         if (!file) {
             this.logMIDI('Файл не выбран');
             return;
         }
         
         try {
+            console.log('Инициализация AudioContext...');
             await this.initAudioContext();
             
+            console.log('Чтение файла...');
             const arrayBuffer = await file.arrayBuffer();
+            console.log('Размер буфера:', arrayBuffer.byteLength);
+            
+            console.log('Декодирование аудио...');
             this.audioBuffer = await this.audioContext.decodeAudioData(arrayBuffer);
+            console.log('Аудио декодировано, длительность:', this.audioBuffer.duration);
             
             // Обновляем информацию о треке
             document.querySelector('.track-name').textContent = file.name;

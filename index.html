@@ -21,6 +21,29 @@
             <button id="connectBtn" class="btn btn-primary">Подключить MIDI</button>
         </div>
 
+        <div class="audio-section">
+            <div class="control-group">
+                <h2>🎵 Аудиофайл</h2>
+                <div class="audio-controls">
+                    <input type="file" id="audioFileInput" accept="audio/*" class="audio-file-input">
+                    <button id="loadAudioBtn" class="btn btn-secondary">Загрузить файл</button>
+                </div>
+                <div id="trackInfo" class="track-info">
+                    <p class="track-name">Файл не загружен</p>
+                    <p class="track-duration">--:--</p>
+                </div>
+                <div class="progress-container">
+                    <div class="progress-bar">
+                        <div id="progressBar" class="progress-fill"></div>
+                    </div>
+                    <div class="time-display">
+                        <span id="currentTime">0:00</span>
+                        <span id="totalTime">0:00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <div class="controls-section">
             <div class="control-group">
                 <h2>🎵 Транспорт</h2>

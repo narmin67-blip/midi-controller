@@ -16,6 +16,21 @@ class MIDIController {
             distortion: 0
         };
         
+        // Web Audio API
+        this.audioContext = null;
+        this.audioBuffer = null;
+        this.audioSource = null;
+        this.gainNode = null;
+        this.reverbNode = null;
+        this.delayNode = null;
+        this.filterNode = null;
+        this.distortionNode = null;
+        this.analyserNode = null;
+        this.startTime = 0;
+        this.pauseTime = 0;
+        this.isPaused = false;
+        this.animationFrame = null;
+        
         // MIDI CC (Control Change) маппинг для Arturia MiniLab 3
         this.ccMapping = {
             74: 'tempo',        // Энкодер 1
@@ -55,6 +70,21 @@ class MIDIController {
             this.connectMIDI();
         });
         
+        // Кнопка загрузки аудиофайла
+        document.getElementById('loadAudioBtn').addEventListener('click', () => {
+            document.getElementById('audioFileInput').click();
+        });
+        
+        // Выбор аудиофайла
+        document.getElementById('audioFileInput').addEventListener('change', (e) => {
+            this.loadAudioFile(e.target.files[0]);
+        });
+        
+        // Прогресс бар
+        document.querySelector('.progress-bar').addEventListener('click', (e) => {
+            this.seekToPosition(e);
+        });
+        
         // Транспортные кнопки
         document.getElementById('playBtn').addEventListener('click', () => this.play());
         document.getElementById('pauseBtn').addEventListener('click', () => this.pause());
@@ -69,6 +99,10 @@ class MIDIController {
         document.getElementById('volumeSlider').addEventListener('input', (e) => {
             this.volume = parseInt(e.target.value);
             document.getElementById('volumeValue').textContent = `${this.volume}%`;
+            // Применяем громкость к аудио
+            if (this.gainNode) {
+                this.gainNode.gain.value = this.volume / 100;
+            }
         });
         
         document.getElementById('reverbSlider').addEventListener('input', (e) => {
@@ -79,16 +113,29 @@ class MIDIController {
         document.getElementById('delaySlider').addEventListener('input', (e) => {
             this.effects.delay = parseInt(e.target.value);
             document.getElementById('delayValue').textContent = `${this.effects.delay}%`;
+            // Применяем delay к аудио
+            if (this.delayGainNode) {
+                this.delayGainNode.gain.value = this.effects.delay / 100;
+            }
         });
         
         document.getElementById('filterSlider').addEventListener('input', (e) => {
             this.effects.filter = parseInt(e.target.value);
             document.getElementById('filterValue').textContent = `${this.effects.filter}%`;
+            // Применяем фильтр к аудио
+            if (this.filterNode) {
+                const filterFreq = 200 + (this.effects.filter / 100) * 19800;
+                this.filterNode.frequency.value = filterFreq;
+            }
         });
         
         document.getElementById('distortionSlider').addEventListener('input', (e) => {
             this.effects.distortion = parseInt(e.target.value);
             document.getElementById('distortionValue').textContent = `${this.effects.distortion}%`;
+            // Применяем distortion к аудио
+            if (this.distortionNode) {
+                this.distortionNode.curve = this.makeDistortionCurve(this.effects.distortion);
+            }
         });
     }
     
@@ -228,6 +275,10 @@ class MIDIController {
                 this.volume = percent;
                 document.getElementById('volumeSlider').value = this.volume;
                 document.getElementById('volumeValue').textContent = `${this.volume}%`;
+                // Применяем громкость к аудио
+                if (this.gainNode) {
+                    this.gainNode.gain.value = this.volume / 100;
+                }
                 break;
             case 'reverb':
                 this.effects.reverb = percent;
@@ -238,16 +289,29 @@ class MIDIController {
                 this.effects.delay = percent;
                 document.getElementById('delaySlider').value = this.effects.delay;
                 document.getElementById('delayValue').textContent = `${this.effects.delay}%`;
+                // Применяем delay к аудио
+                if (this.delayGainNode) {
+                    this.delayGainNode.gain.value = this.effects.delay / 100;
+                }
                 break;
             case 'filter':
                 this.effects.filter = percent;
                 document.getElementById('filterSlider').value = this.effects.filter;
                 document.getElementById('filterValue').textContent = `${this.effects.filter}%`;
+                // Применяем фильтр к аудио
+                if (this.filterNode) {
+                    const filterFreq = 200 + (this.effects.filter / 100) * 19800;
+                    this.filterNode.frequency.value = filterFreq;
+                }
                 break;
             case 'distortion':
                 this.effects.distortion = percent;
                 document.getElementById('distortionSlider').value = this.effects.distortion;
                 document.getElementById('distortionValue').textContent = `${this.effects.distortion}%`;
+                // Применяем distortion к аудио
+                if (this.distortionNode) {
+                    this.distortionNode.curve = this.makeDistortionCurve(this.effects.distortion);
+                }
                 break;
         }
     }
@@ -263,6 +327,13 @@ class MIDIController {
     }
     
     play() {
+        // Если есть загруженный аудиофайл, воспроизводим его
+        if (this.audioBuffer) {
+            this.playAudio();
+            return;
+        }
+        
+        // Иначе просто обновляем UI для MIDI управления
         this.isPlaying = true;
         this.logMIDI('▶️ Play');
         document.getElementById('playBtn').classList.add('active');
@@ -270,6 +341,13 @@ class MIDIController {
     }
     
     pause() {
+        // Если есть загруженный аудиофайл, ставим на паузу
+        if (this.audioBuffer) {
+            this.pauseAudio();
+            return;
+        }
+        
+        // Иначе просто обновляем UI для MIDI управления
         this.isPlaying = false;
         this.logMIDI('⏸️ Pause');
         document.getElementById('pauseBtn').classList.add('active');
@@ -277,6 +355,13 @@ class MIDIController {
     }
     
     stop() {
+        // Если есть загруженный аудиофайл, останавливаем
+        if (this.audioBuffer) {
+            this.stopAudio();
+            return;
+        }
+        
+        // Иначе просто обновляем UI для MIDI управления
         this.isPlaying = false;
         this.logMIDI('⏹️ Stop');
         document.getElementById('playBtn').classList.remove('active');
@@ -329,6 +414,296 @@ class MIDIController {
         
         logElement.appendChild(logEntry);
         logElement.scrollTop = logElement.scrollHeight;
+    }
+    
+    // ========== Аудио методы ==========
+    
+    async initAudioContext() {
+        if (!this.audioContext) {
+            this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        
+        if (this.audioContext.state === 'suspended') {
+            await this.audioContext.resume();
+        }
+    }
+    
+    async loadAudioFile(file) {
+        if (!file) {
+            this.logMIDI('Файл не выбран');
+            return;
+        }
+        
+        try {
+            await this.initAudioContext();
+            
+            const arrayBuffer = await file.arrayBuffer();
+            this.audioBuffer = await this.audioContext.decodeAudioData(arrayBuffer);
+            
+            // Обновляем информацию о треке
+            document.querySelector('.track-name').textContent = file.name;
+            document.querySelector('.track-duration').textContent = this.formatTime(this.audioBuffer.duration);
+            document.getElementById('totalTime').textContent = this.formatTime(this.audioBuffer.duration);
+            
+            // Сбрасываем прогресс
+            this.pauseTime = 0;
+            this.updateProgress(0);
+            
+            this.logMIDI(`Загружен файл: ${file.name}`);
+            
+            // Создаём аудио ноды
+            this.createAudioNodes();
+            
+        } catch (error) {
+            console.error('Ошибка загрузки аудиофайла:', error);
+            this.logMIDI(`Ошибка загрузки: ${error.message}`);
+        }
+    }
+    
+    createAudioNodes() {
+        // Создаём ноды для эффектов
+        this.gainNode = this.audioContext.createGain();
+        this.filterNode = this.audioContext.createBiquadFilter();
+        this.delayNode = this.audioContext.createDelay(1.0);
+        this.delayGainNode = this.audioContext.createGain();
+        this.reverbNode = this.audioContext.createConvolver();
+        this.distortionNode = this.audioContext.createWaveShaper();
+        this.analyserNode = this.audioContext.createAnalyser();
+        
+        // Настраиваем фильтр
+        this.filterNode.type = 'lowpass';
+        this.filterNode.frequency.value = 20000;
+        
+        // Настраиваем delay
+        this.delayNode.delayTime.value = 0.3;
+        this.delayGainNode.gain.value = 0;
+        
+        // Настраиваем distortion
+        this.distortionNode.curve = this.makeDistortionCurve(0);
+        
+        // Настраиваем анализатор
+        this.analyserNode.fftSize = 2048;
+        
+        // Создаём импульс для реверберации
+        this.createReverbImpulse();
+        
+        // Применяем начальные значения эффектов
+        this.applyEffects();
+    }
+    
+    createReverbImpulse() {
+        const sampleRate = this.audioContext.sampleRate;
+        const length = sampleRate * 2; // 2 секунды
+        const impulse = this.audioContext.createBuffer(2, length, sampleRate);
+        
+        for (let channel = 0; channel < 2; channel++) {
+            const channelData = impulse.getChannelData(channel);
+            for (let i = 0; i < length; i++) {
+                channelData[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 2);
+            }
+        }
+        
+        this.reverbNode.buffer = impulse;
+    }
+    
+    makeDistortionCurve(amount) {
+        const samples = 44100;
+        const curve = new Float32Array(samples);
+        const deg = Math.PI / 180;
+        
+        for (let i = 0; i < samples; i++) {
+            const x = (i * 2) / samples - 1;
+            curve[i] = ((3 + amount) * x * 20 * deg) / (Math.PI + amount * Math.abs(x));
+        }
+        
+        return curve;
+    }
+    
+    applyEffects() {
+        if (!this.gainNode) return;
+        
+        // Громкость
+        this.gainNode.gain.value = this.volume / 100;
+        
+        // Фильтр
+        const filterFreq = 200 + (this.effects.filter / 100) * 19800;
+        this.filterNode.frequency.value = filterFreq;
+        
+        // Delay
+        this.delayGainNode.gain.value = this.effects.delay / 100;
+        
+        // Distortion
+        this.distortionNode.curve = this.makeDistortionCurve(this.effects.distortion);
+        
+        // Реверберация (через wet/dry mix)
+        // Упрощённая реализация
+    }
+    
+    playAudio() {
+        if (!this.audioBuffer) {
+            this.logMIDI('Сначала загрузите аудиофайл');
+            return;
+        }
+        
+        if (this.isPlaying && !this.isPaused) {
+            return; // Уже воспроизводится
+        }
+        
+        try {
+            this.initAudioContext();
+            
+            // Создаём новый источник
+            this.audioSource = this.audioContext.createBufferSource();
+            this.audioSource.buffer = this.audioBuffer;
+            
+            // Подключаем ноды
+            this.connectAudioNodes();
+            
+            // Воспроизводим
+            const offset = this.isPaused ? this.pauseTime : 0;
+            this.audioSource.start(0, offset);
+            this.startTime = this.audioContext.currentTime - offset;
+            this.isPlaying = true;
+            this.isPaused = false;
+            
+            // Обновляем UI
+            document.getElementById('playBtn').classList.add('active');
+            document.getElementById('pauseBtn').classList.remove('active');
+            
+            this.logMIDI('▶️ Play');
+            
+            // Запускаем обновление прогресса
+            this.updateProgressLoop();
+            
+            // Обрабатываем завершение воспроизведения
+            this.audioSource.onended = () => {
+                if (this.isPlaying && !this.isPaused) {
+                    this.stopAudio();
+                }
+            };
+            
+        } catch (error) {
+            console.error('Ошибка воспроизведения:', error);
+            this.logMIDI(`Ошибка воспроизведения: ${error.message}`);
+        }
+    }
+    
+    connectAudioNodes() {
+        // Подключаем источник к эффектам
+        this.audioSource.connect(this.gainNode);
+        this.gainNode.connect(this.filterNode);
+        this.filterNode.connect(this.distortionNode);
+        
+        // Dry signal (без эффектов)
+        this.distortionNode.connect(this.analyserNode);
+        this.analyserNode.connect(this.audioContext.destination);
+        
+        // Wet signal (с эффектами)
+        this.distortionNode.connect(this.delayNode);
+        this.delayNode.connect(this.delayGainNode);
+        this.delayGainNode.connect(this.analyserNode);
+        
+        this.distortionNode.connect(this.reverbNode);
+        this.reverbNode.connect(this.analyserNode);
+    }
+    
+    pauseAudio() {
+        if (!this.isPlaying || this.isPaused) {
+            return;
+        }
+        
+        if (this.audioSource) {
+            this.audioSource.stop();
+            this.pauseTime = this.audioContext.currentTime - this.startTime;
+            this.isPaused = true;
+            this.isPlaying = false;
+            
+            document.getElementById('pauseBtn').classList.add('active');
+            document.getElementById('playBtn').classList.remove('active');
+            
+            this.logMIDI('⏸️ Pause');
+            
+            if (this.animationFrame) {
+                cancelAnimationFrame(this.animationFrame);
+            }
+        }
+    }
+    
+    stopAudio() {
+        if (this.audioSource) {
+            try {
+                this.audioSource.stop();
+            } catch (e) {
+                // Игнорируем ошибку, если источник уже остановлен
+            }
+        }
+        
+        this.isPlaying = false;
+        this.isPaused = false;
+        this.pauseTime = 0;
+        
+        document.getElementById('playBtn').classList.remove('active');
+        document.getElementById('pauseBtn').classList.remove('active');
+        
+        this.updateProgress(0);
+        
+        this.logMIDI('⏹️ Stop');
+        
+        if (this.animationFrame) {
+            cancelAnimationFrame(this.animationFrame);
+        }
+    }
+    
+    updateProgressLoop() {
+        if (!this.isPlaying || this.isPaused) {
+            return;
+        }
+        
+        const currentTime = this.audioContext.currentTime - this.startTime;
+        const progress = (currentTime / this.audioBuffer.duration) * 100;
+        
+        this.updateProgress(progress);
+        document.getElementById('currentTime').textContent = this.formatTime(currentTime);
+        
+        if (currentTime >= this.audioBuffer.duration) {
+            this.stop();
+            return;
+        }
+        
+        this.animationFrame = requestAnimationFrame(() => this.updateProgressLoop());
+    }
+    
+    updateProgress(percent) {
+        document.getElementById('progressBar').style.width = `${Math.min(percent, 100)}%`;
+    }
+    
+    seekToPosition(event) {
+        if (!this.audioBuffer) {
+            return;
+        }
+        
+        const progressBar = event.currentTarget;
+        const rect = progressBar.getBoundingClientRect();
+        const clickX = event.clientX - rect.left;
+        const percent = clickX / rect.width;
+        
+        const newTime = percent * this.audioBuffer.duration;
+        
+        if (this.isPlaying) {
+            this.audioSource.stop();
+            this.pauseTime = newTime;
+            this.play();
+        } else {
+            this.pauseTime = newTime;
+            this.updateProgress(percent * 100);
+            document.getElementById('currentTime').textContent = this.formatTime(newTime);
+        }
+    }
+    
+    formatTime(seconds) {
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        return `${mins}:${secs.toString().padStart(2, '0')}`;
     }
 }
 

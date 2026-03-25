@@ -282,6 +282,114 @@ header p {
     color: #00d4ff;
 }
 
+/* Аудио секция */
+.audio-section {
+    margin-bottom: 25px;
+}
+
+.audio-controls {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    margin-bottom: 15px;
+    flex-wrap: wrap;
+}
+
+.audio-file-input {
+    flex: 1;
+    padding: 10px 15px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 2px solid rgba(0, 212, 255, 0.3);
+    border-radius: 10px;
+    color: #fff;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.audio-file-input:hover {
+    border-color: rgba(0, 212, 255, 0.6);
+    background: rgba(255, 255, 255, 0.15);
+}
+
+.audio-file-input::file-selector-button {
+    background: linear-gradient(45deg, #00d4ff, #7b2cbf);
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-right: 10px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.audio-file-input::file-selector-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 20px rgba(0, 212, 255, 0.4);
+}
+
+.btn-secondary {
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+    border: 2px solid rgba(0, 212, 255, 0.3);
+}
+
+.btn-secondary:hover {
+    background: rgba(0, 212, 255, 0.2);
+    border-color: rgba(0, 212, 255, 0.6);
+    transform: translateY(-2px);
+}
+
+.track-info {
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 10px;
+    padding: 15px;
+    margin-bottom: 15px;
+}
+
+.track-name {
+    font-weight: 600;
+    color: #00d4ff;
+    margin-bottom: 5px;
+    font-size: 1.1rem;
+}
+
+.track-duration {
+    color: #a0a0a0;
+    font-size: 0.9rem;
+}
+
+.progress-container {
+    margin-top: 15px;
+}
+
+.progress-bar {
+    width: 100%;
+    height: 8px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 10px;
+    cursor: pointer;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(45deg, #00d4ff, #7b2cbf);
+    width: 0%;
+    transition: width 0.1s linear;
+    border-radius: 10px;
+}
+
+.time-display {
+    display: flex;
+    justify-content: space-between;
+    color: #a0a0a0;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
 footer {
     text-align: center;
     margin-top: 30px;

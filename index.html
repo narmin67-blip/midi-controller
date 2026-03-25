@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MIDI Controller - Arturia MiniLab 3</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎹 MIDI Controller</h1>
+            <p>Управление музыкой через Arturia MiniLab 3</p>
+        </header>
+
+        <div class="status-section">
+            <div id="connectionStatus" class="status disconnected">
+                <span class="status-icon">❌</span>
+                <span class="status-text">MIDI устройство не подключено</span>
+            </div>
+            <button id="connectBtn" class="btn btn-primary">Подключить MIDI</button>
+        </div>
+
+        <div class="controls-section">
+            <div class="control-group">
+                <h2>🎵 Транспорт</h2>
+                <div class="transport-controls">
+                    <button id="playBtn" class="btn btn-control">▶️ Play</button>
+                    <button id="pauseBtn" class="btn btn-control">⏸️ Pause</button>
+                    <button id="stopBtn" class="btn btn-control">⏹️ Stop</button>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h2>⏱️ Темп</h2>
+                <div class="tempo-control">
+                    <input type="range" id="tempoSlider" min="60" max="180" value="120">
+                    <span id="tempoValue">120 BPM</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h2>🔊 Громкость</h2>
+                <div class="volume-control">
+                    <input type="range" id="volumeSlider" min="0" max="100" value="75">
+                    <span id="volumeValue">75%</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h2>🎛️ Эффекты</h2>
+                <div class="effects-grid">
+                    <div class="effect-item">
+                        <label>Реверберация</label>
+                        <input type="range" id="reverbSlider" min="0" max="100" value="30">
+                        <span id="reverbValue">30%</span>
+                    </div>
+                    <div class="effect-item">
+                        <label>Delay</label>
+                        <input type="range" id="delaySlider" min="0" max="100" value="20">
+                        <span id="delayValue">20%</span>
+                    </div>
+                    <div class="effect-item">
+                        <label>Фильтр</label>
+                        <input type="range" id="filterSlider" min="0" max="100" value="50">
+                        <span id="filterValue">50%</span>
+                    </div>
+                    <div class="effect-item">
+                        <label>Distortion</label>
+                        <input type="range" id="distortionSlider" min="0" max="100" value="0">
+                        <span id="distortionValue">0%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h2>🎹 MIDI Ввод</h2>
+                <div id="midiLog" class="midi-log">
+                    <p>Нажмите клавишу на MIDI-клавиатуре...</p>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h2>⚙️ Настройка MIDI</h2>
+                <div class="midi-mapping">
+                    <p>Назначение элементов управления:</p>
+                    <ul>
+                        <li><strong>Энкодер 1:</strong> Темп (BPM)</li>
+                        <li><strong>Энкодер 2:</strong> Громкость</li>
+                        <li><strong>Энкодер 3:</strong> Реверберация</li>
+                        <li><strong>Энкодер 4:</strong> Delay</li>
+                        <li><strong>Энкодер 5:</strong> Фильтр</li>
+                        <li><strong>Энкодер 6:</strong> Distortion</li>
+                        <li><strong>Пэд 1:</strong> Play</li>
+                        <li><strong>Пэд 2:</strong> Pause</li>
+                        <li><strong>Пэд 3:</strong> Stop</li>
+                        <li><strong>Клавиатура:</strong> Игра нотами</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>💡 Подключите Arturia MiniLab 3 через USB OTG к планшету</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

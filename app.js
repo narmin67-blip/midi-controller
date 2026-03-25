@@ -30,6 +30,8 @@ class MIDIController {
         this.pauseTime = 0;
         this.isPaused = false;
         this.animationFrame = null;
+        this.learnMode = false;
+        this.learnTarget = null;
         
         // MIDI CC (Control Change) маппинг для Arturia MiniLab 3
         this.ccMapping = {
@@ -54,6 +56,7 @@ class MIDIController {
     init() {
         this.setupEventListeners();
         this.checkMIDISupport();
+        this.loadMapping();
     }
     
     checkMIDISupport() {
@@ -68,6 +71,11 @@ class MIDIController {
         // Кнопка подключения MIDI
         document.getElementById('connectBtn').addEventListener('click', () => {
             this.connectMIDI();
+        });
+        
+        // Кнопка режима обучения
+        document.getElementById('learnModeBtn').addEventListener('click', () => {
+            this.toggleLearnMode();
         });
         
         // Кнопка загрузки аудиофайла
@@ -236,13 +244,21 @@ class MIDIController {
     }
     
     handleControlChange(ccNumber, value) {
+        console.log(`CC сообщение получено: CC ${ccNumber}, значение: ${value}`);
+        
+        // Если в режиме обучения
+        if (this.learnMode) {
+            this.handleLearnMode(ccNumber);
+            return;
+        }
+        
         const paramName = this.ccMapping[ccNumber];
         
         if (paramName) {
             this.updateParameter(paramName, value);
             this.logMIDI(`CC ${ccNumber}: ${paramName} = ${value}`);
         } else {
-            this.logMIDI(`CC ${ccNumber}: ${value}`);
+            this.logMIDI(`CC ${ccNumber}: ${value} (не назначен)`);
         }
     }
     
@@ -716,6 +732,108 @@ class MIDIController {
         const mins = Math.floor(seconds / 60);
         const secs = Math.floor(seconds % 60);
         return `${mins}:${secs.toString().padStart(2, '0')}`;
+    }
+    
+    // ========== Режим обучения ==========
+    
+    toggleLearnMode() {
+        this.learnMode = !this.learnMode;
+        const btn = document.getElementById('learnModeBtn');
+        
+        if (this.learnMode) {
+            btn.classList.add('active');
+            btn.textContent = '✅ Выход из обучения';
+            this.logMIDI('🎓 Режим обучения включён. Поверните энкодер для назначения.');
+            this.showLearnDialog();
+        } else {
+            btn.classList.remove('active');
+            btn.textContent = '🎓 Режим обучения';
+            this.logMIDI('🎓 Режим обучения выключён');
+            this.learnTarget = null;
+        }
+    }
+    
+    showLearnDialog() {
+        const message = `
+🎓 Режим обучения MIDI маппинга
+
+Выберите параметр для назначения:
+1. Темп (BPM)
+2. Громкость
+3. Реверберация
+4. Delay
+5. Фильтр
+6. Distortion
+
+Введите номер параметра (1-6):
+        `;
+        
+        const choice = prompt(message);
+        
+        if (choice === null) {
+            this.toggleLearnMode();
+            return;
+        }
+        
+        const paramMap = {
+            '1': 'tempo',
+            '2': 'volume',
+            '3': 'reverb',
+            '4': 'delay',
+            '5': 'filter',
+            '6': 'distortion'
+        };
+        
+        if (paramMap[choice]) {
+            this.learnTarget = paramMap[choice];
+            this.logMIDI(`🎯 Выбран параметр: ${this.learnTarget}. Поверните энкодер...`);
+        } else {
+            this.logMIDI('❌ Неверный выбор. Попробуйте снова.');
+            this.showLearnDialog();
+        }
+    }
+    
+    handleLearnMode(ccNumber) {
+        if (this.learnTarget) {
+            // Удаляем старое назначение для этого CC
+            for (const key in this.ccMapping) {
+                if (this.ccMapping[key] === this.learnTarget) {
+                    delete this.ccMapping[key];
+                }
+            }
+            
+            // Добавляем новое назначение
+            this.ccMapping[ccNumber] = this.learnTarget;
+            
+            this.logMIDI(`✅ Назначено: CC ${ccNumber} → ${this.learnTarget}`);
+            
+            // Сохраняем в localStorage
+            this.saveMapping();
+            
+            // Выходим из режима обучения
+            this.toggleLearnMode();
+        }
+    }
+    
+    saveMapping() {
+        try {
+            localStorage.setItem('midiMapping', JSON.stringify(this.ccMapping));
+            this.logMIDI('💾 Маппинг сохранён');
+        } catch (e) {
+            console.error('Ошибка сохранения маппинга:', e);
+        }
+    }
+    
+    loadMapping() {
+        try {
+            const saved = localStorage.getItem('midiMapping');
+            if (saved) {
+                this.ccMapping = JSON.parse(saved);
+                this.logMIDI('📂 Маппинг загружен');
+            }
+        } catch (e) {
+            console.error('Ошибка загрузки маппинга:', e);
+        }
     }
 }
 

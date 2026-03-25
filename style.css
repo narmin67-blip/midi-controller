@@ -48,6 +48,12 @@ header p {
     gap: 15px;
 }
 
+.status-buttons {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
 .status {
     display: flex;
     align-items: center;

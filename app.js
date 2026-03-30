@@ -3,6 +3,7 @@
 
 class MIDIController {
     constructor() {
+        console.log('MIDIController: конструктор вызван');
         this.midiAccess = null;
         this.inputDevice = null;
         this.outputDevice = null;
@@ -54,6 +55,7 @@ class MIDIController {
     }
     
     init() {
+        console.log('MIDIController: init вызван');
         this.setupEventListeners();
         this.checkMIDISupport();
         this.loadMapping();
@@ -74,9 +76,16 @@ class MIDIController {
         });
         
         // Кнопка режима обучения
-        document.getElementById('learnModeBtn').addEventListener('click', () => {
-            this.toggleLearnMode();
-        });
+        const learnBtn = document.getElementById('learnModeBtn');
+        console.log('Кнопка режима обучения найдена:', learnBtn);
+        if (learnBtn) {
+            learnBtn.addEventListener('click', () => {
+                console.log('Кнопка режима обучения нажата');
+                this.toggleLearnMode();
+            });
+        } else {
+            console.error('Кнопка режима обучения не найдена!');
+        }
         
         // Кнопка загрузки аудиофайла
         document.getElementById('loadAudioBtn').addEventListener('click', () => {
@@ -106,6 +115,16 @@ class MIDIController {
         document.getElementById('tempoSlider').addEventListener('input', (e) => {
             this.tempo = parseInt(e.target.value);
             document.getElementById('tempoValue').textContent = `${this.tempo} BPM`;
+            console.log(`Темп изменён на: ${this.tempo} BPM`);
+            
+            // Обновляем скорость воспроизведения, если аудио воспроизводится
+            if (this.audioSource && this.isPlaying) {
+                const playbackRate = this.tempo / 120;
+                console.log(`Установка playbackRate: ${playbackRate}`);
+                this.audioSource.playbackRate.value = playbackRate;
+            } else {
+                console.log('Аудио не воспроизводится, скорость будет применена при следующем воспроизведении');
+            }
         });
         
         document.getElementById('volumeSlider').addEventListener('input', (e) => {
@@ -287,9 +306,16 @@ class MIDIController {
         
         switch (paramName) {
             case 'tempo':
-                this.tempo = 60 + Math.round((percent / 100) * 120);
+                this.tempo = 40 + Math.round((percent / 100) * 200);
                 document.getElementById('tempoSlider').value = this.tempo;
                 document.getElementById('tempoValue').textContent = `${this.tempo} BPM`;
+                console.log(`Темп изменён через MIDI на: ${this.tempo} BPM`);
+                // Обновляем скорость воспроизведения, если аудио воспроизводится
+                if (this.audioSource && this.isPlaying) {
+                    const playbackRate = this.tempo / 120;
+                    console.log(`Установка playbackRate через MIDI: ${playbackRate}`);
+                    this.audioSource.playbackRate.value = playbackRate;
+                }
                 break;
             case 'volume':
                 this.volume = percent;
@@ -584,6 +610,11 @@ class MIDIController {
             this.audioSource = this.audioContext.createBufferSource();
             this.audioSource.buffer = this.audioBuffer;
             
+            // Устанавливаем скорость воспроизведения на основе темпа
+            const playbackRate = this.tempo / 120; // 120 BPM - это нормальная скорость
+            console.log(`playAudio: Установка playbackRate = ${playbackRate} (tempo = ${this.tempo} BPM)`);
+            this.audioSource.playbackRate.value = playbackRate;
+            
             // Подключаем ноды
             this.connectAudioNodes();
             
@@ -687,7 +718,8 @@ class MIDIController {
             return;
         }
         
-        const currentTime = this.audioContext.currentTime - this.startTime;
+        const playbackRate = this.tempo / 120;
+        const currentTime = (this.audioContext.currentTime - this.startTime) * playbackRate;
         const progress = (currentTime / this.audioBuffer.duration) * 100;
         
         this.updateProgress(progress);
@@ -737,8 +769,12 @@ class MIDIController {
     // ========== Режим обучения ==========
     
     toggleLearnMode() {
+        console.log('toggleLearnMode вызван');
         this.learnMode = !this.learnMode;
         const btn = document.getElementById('learnModeBtn');
+        
+        console.log('Кнопка найдена:', btn);
+        console.log('Режим обучения:', this.learnMode);
         
         if (this.learnMode) {
             btn.classList.add('active');
@@ -754,6 +790,8 @@ class MIDIController {
     }
     
     showLearnDialog() {
+        console.log('showLearnDialog вызван');
+        
         const message = `
 🎓 Режим обучения MIDI маппинга
 
@@ -768,9 +806,12 @@ class MIDIController {
 Введите номер параметра (1-6):
         `;
         
+        console.log('Показываем диалог...');
         const choice = prompt(message);
+        console.log('Выбор пользователя:', choice);
         
         if (choice === null) {
+            console.log('Пользователь отменил диалог');
             this.toggleLearnMode();
             return;
         }
@@ -838,6 +879,12 @@ class MIDIController {
 }
 
 // Инициализация приложения при загрузке страницы
-document.addEventListener('DOMContentLoaded', () => {
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+        console.log('DOMContentLoaded событие сработало');
+        window.midiController = new MIDIController();
+    });
+} else {
+    console.log('DOM уже загружен, создаём контроллер');
     window.midiController = new MIDIController();
-});
+}
